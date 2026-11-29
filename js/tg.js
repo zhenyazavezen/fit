@@ -34,7 +34,9 @@ export const tg = {
     const hgt = w.viewportStableHeight || w.viewportHeight;
     if (hgt) root.setProperty('--app-h', hgt + 'px');
     const s = w.safeAreaInset || {}, c = w.contentSafeAreaInset || {};
-    root.setProperty('--tg-top', (s.top || 0) + (c.top || 0) + 'px');
+    let top = (s.top || 0) + (c.top || 0);
+    if (w.isFullscreen) top = Math.max(top, 68);          // в полноэкранном режиме кнопки Telegram занимают ~68 px: контент не должен заходить под них
+    root.setProperty('--tg-top', top + 'px');
     root.setProperty('--tg-bottom', (s.bottom || 0) + (c.bottom || 0) + 'px');
   },
 

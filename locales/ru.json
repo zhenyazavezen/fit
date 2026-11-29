@@ -648,7 +648,7 @@
   "today.others": "Другие тренировки",
   "today.meta": "{n} упр. · {time}",
   "today.streak": "Серия: {days}",
-  "today.week": "на неделе {time}",
+  "today.week": "За неделю: {time}",
   "workouts.mineDate": "{date} • {n} упр.",
   "plan.more": "Дополнительно (необязательно)",
   "builder.pickSearch": "Найти или ввести своё упражнение",

@@ -71,7 +71,7 @@ export default function home() {
   const greet = t(greetingKey(new Date().getHours()));
   const el = h('div', { class: 'pad home-col' });
 
-  el.append(h('div', { class: 'greet' }, h('h1', { class: 'h1' }, name ? `${greet}, ${name}` : greet)));
+  el.append(h('div', { class: 'greet' }, h('h1', { class: 'h1' }, name ? `${greet}, ${name.charAt(0).toUpperCase()}${name.slice(1)}` : greet)));
   const resume = resumeCard();
   if (resume) el.append(resume);
   if (hist.length) { const pc = authPromptCard(); if (pc) el.append(pc); }
