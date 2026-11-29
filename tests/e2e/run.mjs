@@ -259,7 +259,7 @@ await test('Профиль: настройки сохраняются, нет э
   ok(!/Экспорт/.test(await page.locator('body').innerText()), 'экспорта данных в профиле нет');
   await page.getByRole('button', { name: /О приложении/ }).click();
   const about = await text(page, '.pad');
-  const approved = 'ZAVEZEN_FIT помогает заниматься дома самостоятельно: понятная инструкция, время, повторения и структура тренировки. Без видео и голоса тренера.';
+  const approved = 'ZAVEZEN_FIT помогает заниматься самостоятельно';
   ok(about.includes(approved), 'утверждённый текст на месте');
   eq(about.replace(/\s+/g, ' ').replace('О приложении', '').trim(), approved, 'в разделе «О приложении» нет ничего, кроме утверждённого текста');
   ok(!/SEVEN|MIT|на основе|Исходный проект|Версия|черновик|врач/i.test(about), 'устаревших пояснений в разделе нет');

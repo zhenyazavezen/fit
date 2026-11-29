@@ -16,7 +16,7 @@ test('Название приложения — ZAVEZEN_FIT в заголовк�
 });
 
 test('Раздел «О приложении» содержит только утверждённый текст', () => {
-  assert.equal(ru['about.how'], 'ZAVEZEN_FIT помогает заниматься дома самостоятельно: понятная инструкция, время, повторения и структура тренировки. Без видео и голоса тренера.');
+  assert.equal(ru['about.how'], 'ZAVEZEN_FIT помогает заниматься самостоятельно');
   assert.deepEqual(Object.keys(ru).filter((k) => k.startsWith('about.')).sort(), ['about.how', 'about.title']);
   const about = read('js/screens/about.js');
   assert.doesNotMatch(about, /github\.com|CONFIG|BUILD|noteBox/);
