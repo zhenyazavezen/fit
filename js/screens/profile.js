@@ -43,7 +43,7 @@ export default function profile() {
 
   el.append(h('h2', { class: 'h3 group-title' }, t('profile.supportGroup')),
     h('div', { class: 'card stack', style: { gap: '10px' } },
-      h('div', { class: 'h3' }, t('profile.supportTitle')), h('p', { class: 'muted small' }, t('profile.supportText')),
+      h('div', { class: 'h3' }, t('profile.supportTitle')),
       h('button', { class: 'btn secondary', onClick: () => tg.openLink(CONFIG.supportUrl) }, icon('external'), t('profile.supportBtn', { nick: '@' + CONFIG.supportUrl.split('/').pop() }))),
     h('div', { class: 'list', style: { marginTop: '12px' } }, row('info', t('profile.about'), '', () => router.go('about'))));
   return { el };
