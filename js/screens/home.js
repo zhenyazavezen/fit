@@ -19,24 +19,20 @@ import { greetingKey } from '../format.js';
 import { confirmDialog, toast } from '../ui.js';
 import { authPromptCard } from '../auth-prompt.js';
 
-function resumeCard() {
+/** Прерванная тренировка (если есть): показывается внутри карточки «Сегодня», а не отдельной плашкой. */
+function resumeInfo() {
   const act = activeSession.get();
   if (!act?.plan?.items) return null;
-  let label;
   try {
     const steps = withPrep(stepsOfItems(act.plan.items, act.plan.restBetween));
     const total = steps.filter((s) => s.type === 'work').length;
     const idx = Math.min(act.snap?.i ?? 0, steps.length - 1);
-    label = t('home.continueStep', { i: Math.max(1, steps.slice(0, idx + 1).filter((s) => s.type === 'work').length), n: total });
+    return { title: act.plan.title, label: t('home.continueStep', { i: Math.max(1, steps.slice(0, idx + 1).filter((s) => s.type === 'work').length), n: total }) };
   } catch { activeSession.clear(); return null; }
-  return h('div', { class: 'resume' },
-    h('div', { class: 'grow' }, h('div', { class: 'eyebrow' }, t('home.continue')), h('div', { class: 'h3' }, act.plan.title), h('div', { class: 'small muted' }, label)),
-    h('div', { class: 'stack', style: { gap: '6px' } },
-      h('button', { class: 'btn', onClick: () => router.go('player', { resume: true }) }, t('home.continueBtn')),
-      h('button', { class: 'link-btn', onClick: async () => {
-        if (await confirmDialog({ title: t('home.discardTitle'), text: t('home.discardText'), confirm: t('home.continueDiscard'), danger: true })) { activeSession.clear(); toast(t('player.sessionCleared')); router.refresh(); }
-      } }, t('home.continueDiscard'))));
 }
+const discardRow = () => h('button', { class: 'link-btn', style: { alignSelf: 'flex-start' }, type: 'button', onClick: async () => {
+  if (await confirmDialog({ title: t('home.discardTitle'), text: t('home.discardText'), confirm: t('home.continueDiscard'), danger: true })) { activeSession.clear(); toast(t('player.sessionCleared')); router.refresh(); }
+} }, t('home.continueDiscard'));
 
 // «Сегодня»: открыл приложение — сразу видно, что делать. Тренировка подбирается по уровню, цели и отдыху мышц.
 function todayCard(hist, now) {
@@ -46,6 +42,13 @@ function todayCard(hist, now) {
   const up = userProfile.get(), dow = (new Date(now).getDay() + 6) % 7;
   const plan = up.days.includes(dow) ? (up.time ? ' · ' + t('today.planned', { time: up.time }) : '') : up.days.length ? ' · ' + t('today.restDay') : '';
   const head = h('div', { class: 'eyebrow' }, t('today.title') + plan);
+  const rs = resumeInfo();
+  if (rs) {
+    return h('section', { class: 'card stack today htile', dataset: { key: 'today' }, 'aria-label': t('today.title') }, h('div', { class: 'eyebrow' }, t('home.continue')),
+      h('div', { class: 'h2' }, rs.title), h('div', { class: 'muted' }, rs.label),
+      h('button', { class: 'btn', type: 'button', onClick: () => router.go('player', { resume: true }) }, icon('play'), t('home.continueBtn')),
+      note, discardRow());
+  }
   if (doneSec > 0) {
     return h('section', { class: 'card stack today htile', dataset: { key: 'today' }, 'aria-label': t('today.title') }, head,
       h('div', { class: 'row-flex', style: { gap: '8px' } }, icon('check', 22), h('div', { class: 'h2' }, t('today.done'))),
@@ -72,8 +75,6 @@ export default function home() {
   const el = h('div', { class: 'pad home-col' });
 
   el.append(h('div', { class: 'greet' }, h('h1', { class: 'h1' }, name ? `${greet}, ${name.charAt(0).toUpperCase()}${name.slice(1)}` : greet)));
-  const resume = resumeCard();
-  if (resume) el.append(resume);
   if (hist.length) { const pc = authPromptCard(); if (pc) el.append(pc); }
 
   // Две плашки («Сегодня» и «Дела»): порядок задаёт пользователь — зажать плашку и перетащить (без кнопок и настроек).

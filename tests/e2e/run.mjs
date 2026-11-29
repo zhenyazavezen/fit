@@ -174,8 +174,9 @@ await test('Выход: «продолжу позже» → карточка н�
   await btn(page, 'Выйти из тренировки').click();
   await btn(page, 'Выйти, продолжу позже').click();
   await tab(page, 'home');
-  await page.waitForSelector('.resume');
-  ok((await text(page, '.resume')).includes('Всё тело A (начальный)'), 'карточка продолжения');
+  await page.waitForSelector('.today');
+  ok(/незавершённая/i.test(await text(page, '.today')) && (await text(page, '.today')).includes('Всё тело A (начальный)'), 'карточка продолжения (одна, внутри «Сегодня»)');
+  eq(await page.locator('.today').count(), 1, 'один блок, без дубля названия');
   await shot(page, 'home-resume');
   await btn(page, 'Продолжить', { exact: true }).first().click();
   await page.waitForSelector('.player');
@@ -184,7 +185,7 @@ await test('Выход: «продолжу позже» → карточка н�
   await btn(page, 'Выйти из тренировки').click();
   await btn(page, 'Отменить без сохранения').click();
   await tab(page, 'home'); await page.waitForSelector('.todo');
-  eq(await page.locator('.resume').count(), 0, 'карточка продолжения исчезла');
+  ok(!/незавершённая/i.test(await text(page, '.today')), 'карточка продолжения исчезла');
   eq(await page.evaluate(() => localStorage.getItem('seven:active')), null, 'сессия очищена');
   await ctx.close();
 });
