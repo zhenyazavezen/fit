@@ -58,7 +58,7 @@ export default function plan() {
   };
   const field = (label, key, min, max) => h('label', { class: 'stack', style: { gap: '6px', flex: 1 } }, h('span', { class: 'small muted' }, label),
     h('input', { class: 'input', type: 'number', inputmode: 'decimal', min, max, value: p[key] ?? '', 'aria-label': label,
-      onChange: (e) => save({ [key]: e.target.value === '' ? null : e.target.value }) }));
+      onChange: (e) => { save({ [key]: e.target.value === '' ? null : e.target.value }); e.target.value = p[key] ?? ''; } }));
 
   function renderRecs() {
     const ctx = { exById: D.exById, history: history.all(), programs: allPrograms(), now: Date.now() };

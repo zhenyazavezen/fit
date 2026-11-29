@@ -60,7 +60,7 @@ export default function bodymap() {
   const fig = h('div', { class: 'bm-fig' }), out = h('div', { class: 'bm-out' }), chips = h('div', { class: 'chipset', style: { marginBottom: '12px' } });
 
   const effective = () => (state.full ? new Set(REGION_IDS) : state.sel);
-  const toggle = (id) => { state.full = false; state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); render(); };
+  const toggle = (id) => { if (state.full) { state.sel = new Set(REGION_IDS); state.full = false; } state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id); render(); };
 
   const fullBtn = h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', onClick: () => { state.full = !state.full; state.sel.clear(); render(); } }, t('region.fullbody'));
 

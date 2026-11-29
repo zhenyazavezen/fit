@@ -79,13 +79,13 @@ export function sheet({ title, body, foot, onClose } = {}) {
   let closed = false;
   const off = router.onBack(() => close());
   function close() {
-    if (closed) return; closed = true; off();
+    if (closed) return; closed = true; off(); document.removeEventListener('keydown', onKey);
     const done = () => { root.remove(); try { prevFocus?.focus?.({ preventScroll: true }); } catch { /* ignore */ } onClose?.(); };
     done();
   }
   scrim.addEventListener('click', close);
   closeBtn.addEventListener('click', close);
-  const onKey = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); } };
+  function onKey(e) { if (e.key === 'Escape') close(); }
   document.addEventListener('keydown', onKey);
   panel.querySelector('button')?.focus?.({ preventScroll: true });
   return { close, body: bodyEl, foot: footEl, root };

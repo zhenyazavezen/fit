@@ -482,3 +482,5 @@ button.card:active, .pcard-wide:active, .pcard:active, .level-plate:active { tra
 
 .group-title.tight { margin: 0 0 var(--sp-2); }
 .stack { gap: 10px; }
+
+.item .t, .item .s, .h3 { overflow-wrap: anywhere; }

@@ -540,7 +540,7 @@ await test('Мой план: выбор уровня меняет метку «�
   await page.goBack().catch(() => {}); await page.waitForSelector('.level-plate');
   eq(await page.locator('.level-plate.yours').innerText().then((x) => x.includes('Продвинутый')), true, 'уровень меняется только явной кнопкой');
   // цели, дни и время
-  for (const g of ['Сброс веса', 'Мышечная масса', 'Укрепление', 'Быть здоровее', 'Быть в форме']) ok((await page.getByRole('button', { name: g, exact: true }).count()) === 1, 'цель: ' + g);
+  for (const g of ['Снижение веса', 'Мышечная масса', 'Укрепление', 'Быть здоровее', 'Быть в форме']) ok((await page.getByRole('button', { name: g, exact: true }).count()) === 1, 'цель: ' + g);
   await page.getByRole('button', { name: 'Быть в форме', exact: true }).click();
   const dow = await page.evaluate(() => (new Date().getDay() + 6) % 7);
   const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];

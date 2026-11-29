@@ -40,7 +40,7 @@ function resumeCard() {
 
 // «Сегодня»: открыл приложение — сразу видно, что делать. Тренировка подбирается по уровню, цели и отдыху мышц.
 function todayCard(hist, now) {
-  const day = dayKey(now), doneSec = hist.filter((s) => dayKey(s.at) === day).reduce((a, s) => a + (s.durationSec || 0), 0);
+  const day = dayKey(now), doneSec = hist.filter((s) => dayKey(s.at) === day && s.completed !== false).reduce((a, s) => a + (s.durationSec || 0), 0);
   const wk = startOfWeek(now), weekSec = hist.filter((s) => s.at >= wk).reduce((a, s) => a + (s.durationSec || 0), 0), st = streak(hist, now);
   const note = st || weekSec ? h('div', { class: 'small muted' }, [st ? t('today.streak', { days: t('home.streakDays', { n: st }) }) : '', weekSec ? t('today.week', { time: spentLabel(weekSec) }) : ''].filter(Boolean).join(' · ')) : null;
   const up = userProfile.get(), dow = (new Date(now).getDay() + 6) % 7;

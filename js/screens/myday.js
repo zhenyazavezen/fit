@@ -15,9 +15,17 @@ export default function myday({ kind } = {}) {
   const el = h('div'), body = h('div', { class: 'pad stack' });
   el.append(topbar({ title: t(P + '.title') }), body);
 
+  const input = h('input', { class: 'input', type: 'text', maxlength: '160', placeholder: t(P + '.add'), 'aria-label': t(P + '.add'), enterkeyhint: 'done', autocomplete: 'off' });   // один раз: набранный текст не пропадает при смене дня
+  const add = () => { const v = input.value.replace(/\s+/g, ' ').trim(); if (v) schedule(v, st.all ? ALL : [st.wd]); };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
   const schedule = (text, days) => {
-    const cur = todos.daily(), has = (x) => cur.some((r) => r.t.trim().toLowerCase() === x.trim().toLowerCase() && days.every((d) => r.days.includes(d)));
-    todos.setDaily([...cur, ...[].concat(text).filter((x) => !has(x)).map((x) => ({ id: 'r_' + uid(), t: x, days }))]); draw();
+    let cur = todos.daily();
+    for (const x of [].concat(text)) {
+      const key = x.trim().toLowerCase(), ex = cur.find((r) => r.t.trim().toLowerCase() === key);
+      if (ex) cur = cur.map((r) => (r === ex ? { ...r, days: [...new Set([...r.days, ...days])].sort((a, b) => a - b) } : r));
+      else cur = [...cur, { id: 'r_' + uid(), t: x, days }];
+    }
+    todos.setDaily(cur); input.value = ''; draw();
   };
   const unschedule = (r, wd) => {
     const rest = r.days.filter((n) => n !== wd), all = todos.daily();
@@ -33,9 +41,6 @@ export default function myday({ kind } = {}) {
 
   function draw() {
     const mine = todos.daily().filter((r) => r.days.includes(st.wd));
-    const input = h('input', { class: 'input', type: 'text', maxlength: '160', placeholder: t(P + '.add'), 'aria-label': t(P + '.add'), enterkeyhint: 'done', autocomplete: 'off' });
-    const add = () => { const v = input.value.replace(/\s+/g, ' ').trim(); if (v) schedule(v, st.all ? ALL : [st.wd]); };
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
     const hist = todos.history().filter((x) => x.t.trim());
 
     body.replaceChildren(

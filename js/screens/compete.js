@@ -17,9 +17,11 @@ const share = (code) => tg.openLink('https://t.me/share/url?url=' + encodeURICom
 function ask({ title, text, label, value = '', maxlength, confirm, transform = (v) => v }) {
   return new Promise((resolve) => {
     const input = h('input', { class: 'input', value, maxlength: String(maxlength), 'aria-label': label, autocomplete: 'off' });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = transform(input.value.trim()); if (v) { end(v); s.close(); } } });
     let fin = false; const end = (v) => { if (!fin) { fin = true; resolve(v); } };
     const s = sheet({ title, body: [text ? h('p', { class: 'muted' }, text) : null, input].filter(Boolean), onClose: () => end(null),
       foot: [h('button', { class: 'btn', onClick: () => { const v = transform(input.value.trim()); if (v) { end(v); s.close(); } } }, confirm)] });
+    setTimeout(() => input.focus?.({ preventScroll: true }), 60);
   });
 }
 const askNick = (cur) => ask({ title: t('comp.nickTitle'), text: t('comp.nickText'), label: t('comp.nick'), value: cur || tg.user?.first_name || '', maxlength: 20, confirm: t('common.save') });
@@ -36,7 +38,7 @@ export default function compete() {
 
   body.append(spinner());
   const photo = { v: undefined };
-  const guard = async (fn) => { try { await fn(); } catch (e) { toast(errText(e)); } };
+  const guard = async (fn) => { try { await fn(); } catch (e) { toast(errText(e)); if (st.me && !st.view) draw(); } };
   const nickFor = async () => (st.me.nick ? undefined : await askNick());   // undefined — ник уже есть; null — отказ
 
   async function load() {
@@ -93,7 +95,7 @@ export default function compete() {
       h('button', { class: 'link-btn', onClick: () => { st.view = null; load(); } }, t('comp.back')),
       room ? h('button', { class: 'link-btn', onClick: () => share(room.code) }, icon('external', 16), t('comp.invite')) : null);
     const foot = [];
-    if (room) foot.push(h('div', { class: 'card', style: { textAlign: 'center' } }, h('div', { class: 'small muted' }, t('comp.codeLabel')), h('div', { class: 'h2 num', style: { letterSpacing: '0.2em' } }, room.code)),
+    if (room) foot.push(h('div', { class: 'card', style: { textAlign: 'center' } }, h('div', { class: 'small muted' }, t('comp.code')), h('div', { class: 'h2 num', style: { letterSpacing: '0.2em' } }, room.code)),
       h('button', { class: 'btn secondary', onClick: () => guard(async () => {
         if (!await confirmDialog({ title: t('comp.leaveTitle'), text: t('comp.leaveText'), confirm: t('comp.leave'), danger: true })) return;
         st.me = await call('/rooms/leave', 'POST', { id: room.id }); st.view = null; draw();

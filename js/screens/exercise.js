@@ -32,13 +32,13 @@ export default function exercise({ id }) {
   body.append(h('div', { class: 'block' }, h('div', { class: 'eyebrow' }, t('exercise.recommended')),
     h('div', { class: 'card dose-card' }, h('div', { class: 'big' }, doseLabel(r, { withSides: false })), h('div', { class: 'small muted' }, doseLabel(r).split(' · ').slice(1).join(' · ')))));
 
-  body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.muscles')),
+  if (ex.muscles.primary.length) body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.muscles')),
     h('div', null, h('div', { class: 'eyebrow', style: { marginBottom: '8px' } }, t('exercise.primary')), h('div', { class: 'chipset' }, ...ex.muscles.primary.map((m) => h('span', { class: 'mchip primary' }, t('muscle.' + m))))),
     ex.muscles.secondary.length ? h('div', null, h('div', { class: 'eyebrow', style: { margin: '4px 0 8px' } }, t('exercise.secondary')), h('div', { class: 'chipset' }, ...ex.muscles.secondary.map((m) => h('span', { class: 'mchip' }, t('muscle.' + m))))) : null));
 
-  body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.start')), h('p', { class: 'muted' }, c.start)));
-  body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.technique')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', null, h('span', null, s))))));
-  body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.mistakes')), h('ul', { class: 'bullets' }, ...c.mistakes.map((s) => h('li', null, s)))));
+  if (c.start) body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.start')), h('p', { class: 'muted' }, c.start)));
+  if (c.steps.length) body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.technique')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', null, h('span', null, s))))));
+  if (c.mistakes.length) body.append(h('div', { class: 'block' }, h('h2', { class: 'h3' }, t('exercise.mistakes')), h('ul', { class: 'bullets' }, ...c.mistakes.map((s) => h('li', null, s)))));
   if (c.tip) body.append(h('div', { class: 'block' }, noteBox(c.tip, 'info')));
 
   body.append(h('div', { class: 'block' }, h('p', { class: 'small', style: { color: 'var(--text3)' } }, t('exercise.disclaimer'))));
