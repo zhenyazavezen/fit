@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F0F12">
 <meta name="color-scheme" content="dark">
-<meta name="build" content="078c1e5a">
+<meta name="build" content="9aeb25d5">
 <title>ZAVEZEN_FIT</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230A0A0B'/%3E%3Cpath d='M18 20h28L30 46' fill='none' stroke='%23ECEDEF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -944,6 +944,8 @@ const WA = () => window.Telegram?.WebApp || null;
 let backHandler = null;
 
 const tg = {
+  /** Есть системная кнопка «Назад» Telegram (в приложении тогда не нужна своя стрелка). */
+  get hasBack() { return !!WA()?.BackButton && this.available; },
   get available() { const w = WA(); return !!w && w.platform !== 'unknown'; },
   get user() { return WA()?.initDataUnsafe?.user || null; },
   /** Сырая строка initData для проверки подписи на сервере. */
@@ -1588,13 +1590,14 @@ const { h, icon } = __m[1];
 const { t } = __m[8];
 const router = __m[9];
 const { haptic } = __m[12];
+const { tg } = __m[4];
 const { reducedMotion } = __m[1];
 
 const layer = () => document.getElementById('layer');
 
 function topbar({ title = '', back = true, actions = [] } = {}) {
   return h('div', { class: 'topbar' },
-    back ? h('button', { class: 'icon-btn', 'aria-label': t('common.back'), onClick: () => router.back() }, icon('chev-l')) : null,
+    back && !tg.hasBack ? h('button', { class: 'icon-btn', 'aria-label': t('common.back'), onClick: () => router.back() }, icon('chev-l')) : null,   // в Telegram есть своя кнопка «Назад» — не дублируем
     h('div', { class: 'title' }, title),
     ...actions);
 }

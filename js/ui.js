@@ -3,13 +3,14 @@ import { h, icon } from './util.js';
 import { t } from './i18n.js';
 import * as router from './router.js';
 import { haptic } from './feedback.js';
+import { tg } from './tg.js';
 import { reducedMotion } from './util.js';
 
 const layer = () => document.getElementById('layer');
 
 export function topbar({ title = '', back = true, actions = [] } = {}) {
   return h('div', { class: 'topbar' },
-    back ? h('button', { class: 'icon-btn', 'aria-label': t('common.back'), onClick: () => router.back() }, icon('chev-l')) : null,
+    back && !tg.hasBack ? h('button', { class: 'icon-btn', 'aria-label': t('common.back'), onClick: () => router.back() }, icon('chev-l')) : null,   // в Telegram есть своя кнопка «Назад» — не дублируем
     h('div', { class: 'title' }, title),
     ...actions);
 }

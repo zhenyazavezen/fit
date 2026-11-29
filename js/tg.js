@@ -5,6 +5,8 @@ const WA = () => window.Telegram?.WebApp || null;
 let backHandler = null;
 
 export const tg = {
+  /** Есть системная кнопка «Назад» Telegram (в приложении тогда не нужна своя стрелка). */
+  get hasBack() { return !!WA()?.BackButton && this.available; },
   get available() { const w = WA(); return !!w && w.platform !== 'unknown'; },
   get user() { return WA()?.initDataUnsafe?.user || null; },
   /** Сырая строка initData для проверки подписи на сервере. */
