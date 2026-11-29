@@ -367,10 +367,10 @@ await test('Нижняя панель: зажать и перетащить вк
   await page.clock.runFor(500);
   await page.mouse.move(by.x + by.width / 2 + 25, by.y + 20, { steps: 12 });
   await page.mouse.up(); await page.clock.runFor(600);
-  eq((await names()).slice(0, 5).join(), 'Тренировки,Прогресс,Главная,Профиль,Рейтинг', 'вкладка «Главная» перетащена');
+  eq((await names()).slice(0, 5).join(), 'Тренировки,Прогресс,Главная,Рейтинг,Профиль', 'вкладка «Главная» перетащена');
   ok(await page.locator('.todo').count() === 1, 'клик после перетаскивания не открыл вкладку');
   await page.reload(); await page.waitForSelector('#tabbar button');
-  eq((await names()).slice(0, 5).join(), 'Тренировки,Прогресс,Главная,Профиль,Рейтинг', 'порядок сохранился');
+  eq((await names()).slice(0, 5).join(), 'Тренировки,Прогресс,Главная,Рейтинг,Профиль', 'порядок сохранился');
   // быстрое нажатие по-прежнему открывает вкладку
   await tab(page, 'workouts'); await page.waitForSelector('.page-title');
   eq(await page.locator('.tab-add').count(), 0, 'кнопки «+ Добавить» на панели нет');

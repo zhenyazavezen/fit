@@ -6,7 +6,7 @@ import { tabsCfg, pages, store } from './store.js';
 import { sheet, toggle, confirmDialog } from './ui.js';
 import { dragSort } from './dragsort.js';
 
-export const BUILTIN = ['home', 'workouts', 'progress', 'profile', 'compete'];
+export const BUILTIN = ['home', 'workouts', 'progress', 'compete', 'profile'];
 export const TAB_ICONS = ['star', 'flame', 'drop', 'leaf', 'book', 'target', 'moon', 'sun', 'list', 'calendar', 'trophy', 'heart', 'bolt', 'clock'];
 
 /** Итоговый список вкладок: порядок (новые в конце) и скрытые. «Профиль» скрыть нельзя — там настройки. */
@@ -32,7 +32,17 @@ export function renderTabbar() {
   router.syncTabbar();
 }
 
+/** Один раз: у тех, кто уже менял порядок, «Рейтинг» и «Профиль» меняются местами (Рейтинг — 4-й, Профиль — последний). */
+function migrateTabs() {
+  const cfg = tabsCfg.get();
+  if (cfg.v >= 2) return;
+  const o = [...cfg.order], a = o.indexOf('profile'), b = o.indexOf('compete');
+  if (a >= 0 && b >= 0) { o[a] = 'compete'; o[b] = 'profile'; }
+  tabsCfg.set({ ...cfg, order: o, v: 2 });
+}
+
 export function initTabbar(el) {
+  migrateTabs();
   bar = el;
   renderTabbar();
   dragSort(el, { itemSel: '[data-tab]', axis: 'x', onDrop: (visibleOrder) => {

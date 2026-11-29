@@ -170,7 +170,7 @@ export const workoutsToday = dayLists('wtodos');
 
 // ---- Нижняя панель: { order:[id…], hidden:[id…], custom:[{id,name,icon}] }; страницы своих вкладок: { id: {note, items:[{id,t,d}]} }
 export const tabsCfg = {
-  get() { const v = store.get('tabs', null); return v && typeof v === 'object' && !Array.isArray(v) ? { order: v.order || [], hidden: v.hidden || [], custom: v.custom || [] } : { order: [], hidden: [], custom: [] }; },
+  get() { const v = store.get('tabs', null); return v && typeof v === 'object' && !Array.isArray(v) ? { order: v.order || [], hidden: v.hidden || [], custom: v.custom || [], v: Number(v.v) || 0 } : { order: [], hidden: [], custom: [], v: 0 }; },
   set(c) { return store.set('tabs', c); },
 };
 export const pages = {
