@@ -7,6 +7,7 @@ import { rateLimit, cleanup } from './ratelimit.js';
 import * as acc from './accounts.js';
 import * as sync from './sync.js';
 import * as comp from './comp.js';
+import * as admin from './admin.js';
 
 const ipOf = (req) => req.headers.get('CF-Connecting-IP') || 'unknown';
 
@@ -76,6 +77,16 @@ export async function handle(request, env, opts = {}) {
     const b = await readJson(request);
     const { conflicts } = await sync.push(db, auth.accountId, b, now);
     return json({ ...(await sync.pull(db, auth.accountId, Number.isSafeInteger(b.baseRev) ? b.baseRev : 0)), conflicts });
+  }
+  if (path.startsWith('/admin/')) {
+    // только чтение; права проверяются на сервере при каждом запросе, посторонние получают обычный 404
+    const who = await admin.requireAdmin(env, db, auth, now);
+    if (method !== 'GET') throw new HttpError(404, 'not_found', 'Маршрут не найден');
+    const noStore = { 'Cache-Control': 'private, no-store' };
+    if (path === '/admin/me') return json({ admin: true, telegramId: who.telegramId, username: who.username, byId: who.byId }, 200, noStore);
+    if (path === '/admin/stats') return json(await admin.stats(db, now), 200, noStore);
+    if (path === '/admin/users') return json(await admin.usersPage(db, Number(url.searchParams.get('limit') || 50), Number(url.searchParams.get('offset') || 0), now), 200, noStore);
+    if (path === '/admin/health') return json(await admin.health(db, now), 200, noStore);
   }
   if (path.startsWith('/comp/')) {
     await comp.ensureSchema(db);

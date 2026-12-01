@@ -7,6 +7,8 @@ export const CONFIG = {
   enabledLangs: ['ru'],
   defaultLang: 'ru',
   // Куда ведёт «Написать в поддержку». Замените на свой чат, когда он появится.
+  // Показывает вход в панель разработчика только этому нику. Это лишь подсказка интерфейсу: права проверяет сервер.
+  adminHint: 'zhenya_zavezen',
   supportUrl: 'https://t.me/zhenya_zavezen',
   storePrefix: 'seven:',
   // Серверная часть (Cloudflare Worker «fit»). Пустая строка выключает вход и синхронизацию: приложение работает локально.

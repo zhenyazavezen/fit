@@ -12,6 +12,7 @@ migrations_dir = "migrations"
 [vars]
 # Источники, которым разрешены запросы к API (через запятую). Добавьте домен Cloudflare Pages после переезда.
 ALLOWED_ORIGINS = "https://zhenyazavezen.github.io"
+ADMIN_USERNAME = "zhenya_zavezen"   # администратор панели разработчика (временно по @нику; позже — ADMIN_TELEGRAM_ID)
 GOOGLE_CLIENT_ID = ""        # публичный Client ID из Google Cloud (пока пусто: вход через Google выключен)
 
 # СЕКРЕТЫ не хранятся в файле. Задайте командой:  wrangler secret put TELEGRAM_BOT_TOKEN

@@ -45,8 +45,17 @@ export default function profile() {
     h('div', { class: 'card stack', style: { gap: '10px' } },
       h('div', { class: 'h3' }, t('profile.supportTitle')),
       h('button', { class: 'btn secondary', onClick: () => tg.openLink(CONFIG.supportUrl) }, icon('external'), t('profile.supportBtn', { nick: '@' + CONFIG.supportUrl.split('/').pop() }))),
-    h('div', { class: 'list', style: { marginTop: '12px' } }, row('info', t('profile.about'), '', () => router.go('about'))));
+    h('div', { class: 'list', style: { marginTop: '12px' } },
+      row('info', t('profile.about'), '', () => router.go('about')),
+      isAdminHint() ? row('progress', t('profile.admin'), '', () => router.go('admin')) : null));
   return { el };
+}
+
+// Только подсказка интерфейсу: настоящая проверка прав — на сервере (посторонний увидит «Нет доступа»).
+function isAdminHint() {
+  if (!auth.signedIn) return false;
+  const names = [tg.user?.username, ...(auth.account?.identities || []).map((i) => i.username)];
+  return names.some((n) => String(n || '').toLowerCase() === CONFIG.adminHint);
 }
 
 function row(ic, title, value, onClick, end = 'chev-r') {

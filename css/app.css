@@ -484,3 +484,10 @@ button.card:active, .pcard-wide:active, .pcard:active, .level-plate:active { tra
 .stack { gap: 10px; }
 
 .item .t, .item .s, .h3 { overflow-wrap: anywhere; }
+
+/* Панель разработчика */
+.adm-bars { display: flex; align-items: flex-end; gap: 3px; height: 96px; }
+.adm-bars i { flex: 1; min-width: 0; background: linear-gradient(180deg, #F6F7F8, #AEB1BA); border-radius: 3px 3px 0 0; }
+.adm-bars i.zero { background: var(--s3); }
+.adm-user .t { overflow-wrap: anywhere; }
+.adm-user .badge { flex: none; }
