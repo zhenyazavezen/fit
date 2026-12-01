@@ -45,19 +45,19 @@ test('Админка: статистика считает пользовател
   await push(e, b.token, { deleted: ['x1'] });
   const s = (await get(e, a.token, '/admin/stats')).body;
   assert.equal(s.users, 2); assert.equal(s.new[1], 2); assert.equal(s.active[7], 2);
-  assert.equal(s.workouts.total, 2); assert.equal(s.workouts.totalSec, 1200); assert.equal(s.usersWithWorkout, 1);
-  assert.equal(s.topPrograms[0].id, 'b1_full_a'); assert.equal(s.topPrograms[0].n, 2);
+  assert.equal(s.workouts.total, 3); assert.equal(s.workouts.full, 2); assert.equal(s.workouts.totalSec, 1800); assert.equal(s.usersWithWorkout, 1);   // прерванная запись тоже тренировка (как в приложении и рейтинге)
+  assert.equal(s.topPrograms[0].id, 'b1_full_a'); assert.equal(s.topPrograms[0].n, 3);
   assert.equal(s.growth.length, 30); assert.equal(s.growth.at(-1).n, 2);
   const txt = JSON.stringify(s); assert.ok(!/token|session/i.test(txt.replace(/workouts|usersWithWorkout/g, '')));
 });
 test('Админка: список пользователей — страницы, статусы, без токенов и полных id', async () => {
   const e = env(); const a = await login(e, { id: 11, first_name: 'Ж', username: 'zhenya_zavezen' });
   for (let i = 0; i < 5; i++) await login(e, { id: 100 + i, first_name: 'U' + i, username: 'u' + i });
-  await push(e, a.token, { sessions: [W('w1'), W('w2', { at: Date.now() - 2 * DAY_MS })] });
+  await push(e, a.token, { sessions: [W('w1'), W('w2', { at: Date.now() - 2 * DAY_MS }), W('w3', { completed: false })] });
   const p1 = (await get(e, a.token, '/admin/users?limit=3')).body, p2 = (await get(e, a.token, '/admin/users?limit=3&offset=3')).body;
   assert.equal(p1.total, 6); assert.equal(p1.users.length, 3); assert.equal(p2.users.length, 3);
   const me = [...p1.users, ...p2.users].find((u) => u.username === 'zhenya_zavezen');
-  assert.equal(me.workouts, 2); assert.equal(me.activeDays, 2); assert.equal(me.status, 'active'); assert.equal(me.id.length, 8);
+  assert.equal(me.workouts, 3); assert.equal(me.fullWorkouts, 2); assert.equal(me.activeDays, 2); assert.equal(me.status, 'active'); assert.equal(me.id.length, 8);
   assert.ok(!('token' in me));
   assert.equal((await get(e, a.token, '/admin/users?limit=9999')).body.users.length, 6);
 });

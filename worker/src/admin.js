@@ -35,8 +35,9 @@ export async function stats(db, now = Date.now()) {
     newU[d] = (await q('SELECT COUNT(*) AS n FROM accounts WHERE merged_into IS NULL AND created_at >= ?1', since(d))).n;
     act[d] = (await q('SELECT COUNT(*) AS n FROM accounts WHERE merged_into IS NULL AND last_seen_at >= ?1', since(d))).n;
   }
-  const w = await q(`SELECT COUNT(*) AS n, COALESCE(SUM(json_extract(data, '$.durationSec')), 0) AS sec FROM workout_sessions WHERE deleted = 0 AND ${DONE}`);
-  const w7 = await q(`SELECT COUNT(*) AS n, COALESCE(SUM(json_extract(data, '$.durationSec')), 0) AS sec FROM workout_sessions WHERE deleted = 0 AND ${DONE} AND at >= ?1`, since(7));
+  // «Тренировка» = любая сохранённая запись (так считают приложение и рейтинг); «полностью» — только доведённые до конца.
+  const w = await q(`SELECT COUNT(*) AS n, SUM(CASE WHEN ${DONE} THEN 1 ELSE 0 END) AS full, COALESCE(SUM(json_extract(data, '$.durationSec')), 0) AS sec FROM workout_sessions WHERE deleted = 0`);
+  const w7 = await q(`SELECT COUNT(*) AS n, COALESCE(SUM(json_extract(data, '$.durationSec')), 0) AS sec FROM workout_sessions WHERE deleted = 0 AND at >= ?1`, since(7));
   const growthRows = (await db.prepare(
     `SELECT date(created_at / 1000, 'unixepoch') AS d, COUNT(*) AS n FROM accounts WHERE merged_into IS NULL AND created_at >= ?1 GROUP BY d`).bind(since(29)).all()).results;
   const byDay = Object.fromEntries(growthRows.map((r) => [r.d, r.n]));
@@ -45,8 +46,8 @@ export async function stats(db, now = Date.now()) {
   const top = (await db.prepare(
     `SELECT COALESCE(json_extract(data, '$.programId'), json_extract(data, '$.title'), '—') AS k,
             MAX(json_extract(data, '$.title')) AS title, COUNT(*) AS n
-     FROM workout_sessions WHERE deleted = 0 AND ${DONE} GROUP BY k ORDER BY n DESC LIMIT 10`).all()).results;
-  const withWork = await q(`SELECT COUNT(DISTINCT account_id) AS n FROM workout_sessions WHERE deleted = 0 AND ${DONE}`);
+     FROM workout_sessions WHERE deleted = 0 GROUP BY k ORDER BY n DESC LIMIT 10`).all()).results;
+  const withWork = await q('SELECT COUNT(DISTINCT account_id) AS n FROM workout_sessions WHERE deleted = 0');
   const rooms = await q('SELECT COUNT(*) AS n FROM sqlite_master WHERE name = \'comp_rooms\'');
   let comp = null;
   if (rooms.n) {
@@ -59,7 +60,7 @@ export async function stats(db, now = Date.now()) {
     at: now,
     users: users.n, new: newU, active: act,
     usersWithWorkout: withWork.n,
-    workouts: { total: w.n, totalSec: Math.round(w.sec), last7: w7.n, last7Sec: Math.round(w7.sec) },
+    workouts: { total: w.n, full: w.full || 0, totalSec: Math.round(w.sec), last7: w7.n, last7Sec: Math.round(w7.sec) },
     growth, topPrograms: top.map((r) => ({ id: r.k, title: r.title || null, n: r.n })),
     comp,
   };
@@ -69,9 +70,10 @@ export async function usersPage(db, limit, offset, now = Date.now()) {
   const lim = Math.min(Math.max(Math.trunc(limit) || 50, 1), 100), off = Math.max(Math.trunc(offset) || 0, 0);
   const rows = (await db.prepare(
     `SELECT a.id, a.created_at, a.last_seen_at, i.display_name, i.username,
-       (SELECT COUNT(*) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0 AND ${DONE.replaceAll('data', 'w.data')}) AS workouts,
-       (SELECT COALESCE(SUM(json_extract(w.data, '$.durationSec')), 0) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0 AND ${DONE.replaceAll('data', 'w.data')}) AS sec,
-       (SELECT COUNT(DISTINCT date(w.at / 1000, 'unixepoch')) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0 AND ${DONE.replaceAll('data', 'w.data')}) AS days
+       (SELECT COUNT(*) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0) AS workouts,
+       (SELECT COUNT(*) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0 AND ${DONE.replaceAll('data', 'w.data')}) AS fullw,
+       (SELECT COALESCE(SUM(json_extract(w.data, '$.durationSec')), 0) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0) AS sec,
+       (SELECT COUNT(DISTINCT date(w.at / 1000, 'unixepoch')) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0) AS days
      FROM accounts a LEFT JOIN identities i ON i.account_id = a.id AND i.provider = 'telegram'
      WHERE a.merged_into IS NULL ORDER BY a.last_seen_at DESC LIMIT ?1 OFFSET ?2`).bind(lim, off).all()).results;
   const total = (await db.prepare('SELECT COUNT(*) AS n FROM accounts WHERE merged_into IS NULL').first()).n;
@@ -82,7 +84,7 @@ export async function usersPage(db, limit, offset, now = Date.now()) {
     users: rows.map((r) => ({
       id: String(r.id).slice(0, 8), name: r.display_name || null, username: r.username || null,
       createdAt: r.created_at, lastSeenAt: r.last_seen_at,
-      workouts: r.workouts, totalSec: Math.round(r.sec), activeDays: r.days, status: status(r),
+      workouts: r.workouts, fullWorkouts: r.fullw, totalSec: Math.round(r.sec), activeDays: r.days, status: status(r),
     })),
   };
 }
