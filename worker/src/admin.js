@@ -4,6 +4,7 @@
 // Ник и имя берутся из подписанных данных Telegram при входе; позже лучше перейти на ID (ник можно сменить).
 import { HttpError } from './http.js';
 import { rateLimit } from './ratelimit.js';
+import { ensureSchema as ensureActivity, dayOf } from './activity.js';
 
 const DAY = 86400_000;
 const DEFAULT_ADMIN_USERNAME = 'zhenya_zavezen';
@@ -27,6 +28,7 @@ export async function requireAdmin(env, db, auth, now) {
 const DONE = `COALESCE(json_extract(data, '$.completed'), 1) != 0`;
 
 export async function stats(db, now = Date.now()) {
+  await ensureActivity(db);
   const q = (sql, ...b) => db.prepare(sql).bind(...b).first();
   const since = (d) => now - d * DAY;
   const users = await q('SELECT COUNT(*) AS n FROM accounts WHERE merged_into IS NULL');
@@ -56,8 +58,13 @@ export async function stats(db, now = Date.now()) {
       rooms: (await q('SELECT COUNT(*) AS n FROM comp_rooms')).n,
     };
   }
+  const visits = {};
+  for (const d of [1, 7, 30]) {
+    const v = await q('SELECT COUNT(DISTINCT account_id) AS u, COALESCE(SUM(opens), 0) AS o FROM daily_activity WHERE day >= ?1', dayOf(now - (d - 1) * DAY));
+    visits[d] = { users: v.u, opens: v.o };
+  }
   return {
-    at: now,
+    at: now, visits,
     users: users.n, new: newU, active: act,
     usersWithWorkout: withWork.n,
     workouts: { total: w.n, full: w.full || 0, totalSec: Math.round(w.sec), last7: w7.n, last7Sec: Math.round(w7.sec) },
@@ -67,15 +74,17 @@ export async function stats(db, now = Date.now()) {
 }
 
 export async function usersPage(db, limit, offset, now = Date.now()) {
+  await ensureActivity(db);
   const lim = Math.min(Math.max(Math.trunc(limit) || 50, 1), 100), off = Math.max(Math.trunc(offset) || 0, 0);
   const rows = (await db.prepare(
     `SELECT a.id, a.created_at, a.last_seen_at, i.display_name, i.username,
        (SELECT COUNT(*) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0) AS workouts,
        (SELECT COUNT(*) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0 AND ${DONE.replaceAll('data', 'w.data')}) AS fullw,
        (SELECT COALESCE(SUM(json_extract(w.data, '$.durationSec')), 0) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0) AS sec,
-       (SELECT COUNT(DISTINCT date(w.at / 1000, 'unixepoch')) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0) AS days
+       (SELECT COUNT(DISTINCT date(w.at / 1000, 'unixepoch')) FROM workout_sessions w WHERE w.account_id = a.id AND w.deleted = 0) AS days,
+       (SELECT COALESCE(SUM(d.opens), 0) FROM daily_activity d WHERE d.account_id = a.id AND d.day >= ?3) AS opens7
      FROM accounts a LEFT JOIN identities i ON i.account_id = a.id AND i.provider = 'telegram'
-     WHERE a.merged_into IS NULL ORDER BY a.last_seen_at DESC LIMIT ?1 OFFSET ?2`).bind(lim, off).all()).results;
+     WHERE a.merged_into IS NULL ORDER BY a.last_seen_at DESC LIMIT ?1 OFFSET ?2`).bind(lim, off, dayOf(now - 6 * DAY)).all()).results;
   const total = (await db.prepare('SELECT COUNT(*) AS n FROM accounts WHERE merged_into IS NULL').first()).n;
   const status = (r) => (r.last_seen_at >= now - 2 * DAY && r.workouts === 0 && r.created_at >= now - 2 * DAY ? 'new'
     : r.last_seen_at >= now - 7 * DAY ? 'active' : r.last_seen_at >= now - 30 * DAY ? 'sleeping' : 'lost');
@@ -84,7 +93,7 @@ export async function usersPage(db, limit, offset, now = Date.now()) {
     users: rows.map((r) => ({
       id: String(r.id).slice(0, 8), name: r.display_name || null, username: r.username || null,
       createdAt: r.created_at, lastSeenAt: r.last_seen_at,
-      workouts: r.workouts, fullWorkouts: r.fullw, totalSec: Math.round(r.sec), activeDays: r.days, status: status(r),
+      workouts: r.workouts, fullWorkouts: r.fullw, totalSec: Math.round(r.sec), activeDays: r.days, opens7: r.opens7, status: status(r),
     })),
   };
 }

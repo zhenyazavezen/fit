@@ -68,3 +68,34 @@ test('Админка: состояние сервера', async () => {
   assert.ok(h.audit.some((x) => x.event === 'account_created'));
 });
 const DAY_MS = 86400_000;
+
+test('Заходы: /me/open считает заходы за день, обновляет «был в сети», панель показывает', async () => {
+  const e = env();
+  const a = await login(e, { id: 11, first_name: 'Женя', username: 'zhenya_zavezen' });
+  const u = await login(e, { id: 7, first_name: 'Аня', username: 'anya' });
+  e.DB.raw.prepare('UPDATE accounts SET last_seen_at = 1000').run();
+  assert.equal((await call(e, req('POST', '/me/open', { token: u.token, body: {} }))).status, 200);
+  assert.equal((await call(e, req('POST', '/me/open', { token: u.token, body: {} }))).status, 200);
+  assert.equal((await call(e, req('POST', '/me/open', { token: null, body: {} }))).status, 401);
+  const s = (await get(e, a.token, '/admin/stats')).body;
+  assert.equal(s.visits[1].users, 1); assert.equal(s.visits[1].opens, 2); assert.equal(s.visits[30].opens, 2);
+  const list = (await get(e, a.token, '/admin/users')).body.users;
+  const anya = list.find((x) => x.username === 'anya');
+  assert.equal(anya.opens7, 2); assert.ok(anya.lastSeenAt > 1000);
+});
+test('Новый пользователь: админу уходит сообщение в Telegram; повторный вход и сам админ — нет; сбой отправки не ломает вход', async () => {
+  const e = env();
+  const sent = [];
+  const fetchImpl = async (url, o) => { sent.push({ url, body: JSON.parse(o.body) }); return { ok: true }; };
+  const run = async (user, opts = { fetchImpl }) => { const res = await handle(req('POST', '/auth/telegram', { body: { initData: await makeInitData(user) } }), e, opts); return res.json(); };
+  await run({ id: 11, first_name: 'Женя', username: 'zhenya_zavezen' });          // админ входит первым: уведомлять не о ком
+  assert.equal(sent.length, 0);
+  await run({ id: 7, first_name: 'Аня', last_name: 'К', username: 'anya' });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].body.chat_id, '11'); assert.match(sent[0].body.text, /Аня К · @anya/); assert.match(sent[0].body.text, /Всего пользователей: 2/);
+  assert.match(sent[0].url, /^https:\/\/api\.telegram\.org\/bot.*\/sendMessage$/);
+  await run({ id: 7, first_name: 'Аня', username: 'anya' });                      // не новый
+  assert.equal(sent.length, 1);
+  const r = await run({ id: 8, first_name: 'Боб' }, { fetchImpl: async () => { throw new Error('net'); } });
+  assert.equal(r.isNew, true);
+});

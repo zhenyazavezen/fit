@@ -42,9 +42,19 @@ export async function resume() {
   const a = auth.state;
   if (!a) { if (read()) { store.remove('auth'); emit(); } return null; }
   setSyncToken(a.token);
-  try { const me = await api('/me', { token: a.token }); store.setSilent('auth', { ...a, account: me }); emit(); await enableSync(me.id, a.token); return me; }
+  try { const me = await api('/me', { token: a.token }); store.setSilent('auth', { ...a, account: me }); emit(); reportOpen(); await enableSync(me.id, a.token); return me; }
   catch (e) { if (e instanceof ApiError && e.status === 401) { store.remove('auth'); disableSync(); emit(); } return null; }
 }
+
+/** Сообщить серверу о заходе (не чаще раза в 30 мин с этого устройства). Ошибки молча игнорируются. */
+let lastOpenAt = 0;
+export function reportOpen() {
+  const a = auth.state;
+  if (!a || Date.now() - lastOpenAt < 30 * 60_000) return;
+  lastOpenAt = Date.now();
+  api('/me/open', { method: 'POST', token: a.token, body: {} }).catch(() => { lastOpenAt = 0; });
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reportOpen(); });
 
 export async function refreshAccount() {
   const a = auth.state; if (!a) return null;

@@ -658,7 +658,7 @@
   "admin.users": "Всего",
   "admin.new": "Новые пользователи",
   "admin.active": "Активные пользователи",
-  "admin.periodNote": "Активность учитывается при входе и синхронизации. Дни считаются по UTC.",
+  "admin.periodNote": "Заходы считаются при открытии приложения (не чаще раза в 30 минут с устройства). Дни — по UTC. Раньше этого учёта не было, цифры копятся с момента обновления.",
   "admin.workouts": "Тренировки",
   "admin.done": "Тренировок записано",
   "admin.time": "Общее время",
@@ -673,7 +673,7 @@
   "admin.ratingRooms": "Комнат",
   "admin.usersList": "Пользователи ({n})",
   "admin.noName": "Без имени",
-  "admin.userLine": "Был: {seen} · тренировок {w} · дней {d} · {time}",
+  "admin.userLine": "Был: {seen} · заходов за 7 дн. {o} · тренировок {w} · {time}",
   "admin.today": "сегодня",
   "admin.yesterday": "вчера",
   "admin.daysAgo": "{n} дн. назад",
@@ -695,5 +695,10 @@
   "admin.day": "За день",
   "admin.weekP": "За неделю",
   "admin.monthP": "За месяц",
-  "admin.full": "Из них до конца"
+  "admin.full": "Из них до конца",
+  "admin.visited": "Заходили в приложение",
+  "admin.opensLine": "Всего заходов: сегодня {a}, за 7 дней {b}",
+  "admin.justNow": "только что",
+  "admin.minAgo": "{n} мин назад",
+  "admin.hoursAgo": "{n} ч назад"
 }

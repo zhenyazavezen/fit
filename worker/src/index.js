@@ -8,6 +8,7 @@ import * as acc from './accounts.js';
 import * as sync from './sync.js';
 import * as comp from './comp.js';
 import * as admin from './admin.js';
+import * as activity from './activity.js';
 
 const ipOf = (req) => req.headers.get('CF-Connecting-IP') || 'unknown';
 
@@ -17,7 +18,7 @@ async function loginResponse(env, provider, subject, info, now) {
   return { token: session.token, expiresAt: session.expiresAt, isNew, account: await acc.getMe(env.DB, accountId, now) };
 }
 
-/** @param {Request} request @param {any} env @param {{now?: number, googleOpts?: any}} [opts] */
+/** @param {Request} request @param {any} env @param {{now?: number, googleOpts?: any, waitUntil?: (p: Promise<any>) => void, fetchImpl?: any}} [opts] */
 export async function handle(request, env, opts = {}) {
   const now = opts.now ?? Date.now();
   const url = new URL(request.url);
@@ -36,7 +37,12 @@ export async function handle(request, env, opts = {}) {
     if (!r.ok) console.warn('telegram auth failed: ' + r.reason);
     if (!r.ok) throw new HttpError(r.reason === 'not_configured' ? 503 : 401, 'auth_failed', r.reason === 'not_configured' ? 'Вход через Telegram не настроен' : 'Не удалось подтвердить вход через Telegram');
     const name = [r.user.first_name, r.user.last_name].filter(Boolean).join(' ');
-    return json(await loginResponse(env, 'telegram', String(r.user.id), { displayName: name, username: r.user.username }, now));
+    const out = await loginResponse(env, 'telegram', String(r.user.id), { displayName: name, username: r.user.username }, now);
+    if (out.isNew) {                    // сообщение администратору о новом пользователе (не задерживает ответ)
+      const p = activity.notifyNewUser(env, db, { subject: String(r.user.id), displayName: name, username: r.user.username }, opts);
+      if (opts.waitUntil) opts.waitUntil(p); else await p;
+    }
+    return json(out);
   }
   if (method === 'POST' && path === '/auth/google') {
     await rateLimit(db, 'auth:' + ipOf(request), 30, 600, now);
@@ -50,6 +56,11 @@ export async function handle(request, env, opts = {}) {
   const auth = await acc.authenticate(request, db, now);
 
   if (method === 'POST' && path === '/auth/logout') { await acc.revokeSession(db, auth.tokenHash); return json({ ok: true }); }
+  if (method === 'POST' && path === '/me/open') {
+    await rateLimit(db, 'open:' + auth.accountId, 60, 600, now);
+    await activity.recordOpen(db, auth.accountId, now);
+    return json({ ok: true });
+  }
   if (method === 'GET' && path === '/me') return json(await acc.getMe(db, auth.accountId, now));
   if (method === 'DELETE' && path === '/me') {
     const body = await readJson(request);
@@ -107,15 +118,15 @@ export async function handle(request, env, opts = {}) {
 }
 
 export default {
-  /** @param {Request} request @param {any} env */
-  async fetch(request, env) {
+  /** @param {Request} request @param {any} env @param {any} [ctx] */
+  async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     // запросы из браузера с чужого источника не обслуживаются (Origin есть, но не в списке)
     const origin = request.headers.get('Origin');
     if (origin && !cors['Access-Control-Allow-Origin']) return json({ error: { code: 'forbidden_origin', message: 'Источник не разрешён' } }, 403, cors);
     try {
-      const res = await handle(request, env);
+      const res = await handle(request, env, { waitUntil: ctx ? (p) => ctx.waitUntil(p) : undefined });
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
       return res;
     } catch (e) {

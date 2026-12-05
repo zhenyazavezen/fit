@@ -11,6 +11,10 @@ const get = (path) => api('/admin' + path, { token: auth.token });
 const DAY = 86400_000;
 
 function ago(ts, now) {
+  const m = Math.floor((now - ts) / 60_000);
+  if (m < 5) return t('admin.justNow');
+  if (m < 60) return t('admin.minAgo', { n: m });
+  if (m < 24 * 60 && new Date(ts).getUTCDate() === new Date(now).getUTCDate()) return t('admin.hoursAgo', { n: Math.floor(m / 60) });
   const d = Math.floor((now - ts) / DAY);
   return d <= 0 ? t('admin.today') : d === 1 ? t('admin.yesterday') : t('admin.daysAgo', { n: d });
 }
@@ -33,7 +37,7 @@ export default function admin() {
   const userRow = (u, now) => h('div', { class: 'item adm-user' },
     h('div', { class: 'grow' },
       h('div', { class: 't' }, u.name || t('admin.noName'), u.username ? h('span', { class: 'muted' }, ' · @' + u.username) : null),
-      h('div', { class: 'small muted' }, t('admin.userLine', { seen: ago(u.lastSeenAt, now), w: u.workouts, d: u.activeDays, time: u.totalSec ? spentLabel(u.totalSec) : '—' }))),
+      h('div', { class: 'small muted' }, t('admin.userLine', { seen: ago(u.lastSeenAt, now), o: u.opens7 || 0, w: u.workouts, d: u.activeDays, time: u.totalSec ? spentLabel(u.totalSec) : '—' }))),
     badge(STATUS[u.status] || u.status));
 
   async function load() {
@@ -55,6 +59,9 @@ export default function admin() {
         h('div', { class: 'facts' }, fact(s.new[1], t('admin.day')), fact(s.new[7], t('admin.weekP')), fact(s.new[30], t('admin.monthP'))),
         h('h3', { class: 'small muted', style: { margin: '10px 0 -4px' } }, t('admin.active')),
         h('div', { class: 'facts' }, fact(s.active[1], t('admin.day')), fact(s.active[7], t('admin.weekP')), fact(s.active[30], t('admin.monthP'))),
+        h('h3', { class: 'small muted', style: { margin: '10px 0 -4px' } }, t('admin.visited')),
+        h('div', { class: 'facts' }, fact(s.visits[1].users, t('admin.day')), fact(s.visits[7].users, t('admin.weekP')), fact(s.visits[30].users, t('admin.monthP'))),
+        h('div', { class: 'small muted' }, t('admin.opensLine', { a: s.visits[1].opens, b: s.visits[7].opens })),
         h('div', { class: 'small muted' }, t('admin.periodNote')),
         group(t('admin.workouts')),
         h('div', { class: 'facts' }, fact(s.workouts.total, t('admin.done')), fact(s.workouts.full, t('admin.full')), fact(spentLabel(s.workouts.totalSec), t('admin.time'))),
